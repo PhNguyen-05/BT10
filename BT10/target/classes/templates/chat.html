@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Chat Support</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+</head>
+<body>
+<h2>Live Chat</h2>
+<div id="chat"></div>
+
+<input type="text" id="from" placeholder="Tên bạn" />
+<input type="text" id="text" placeholder="Tin nhắn..." />
+<button onclick="sendMessage()">Gửi</button>
+
+<script>
+    var stompClient = null;
+
+    function connect() {
+        var socket = new SockJS('/chat-websocket');
+        stompClient = Stomp.over(socket);
+        stompClient.connect({}, function(frame) {
+            stompClient.subscribe('/topic/messages', function(messageOutput) {
+                showMessage(JSON.parse(messageOutput.body));
+            });
+        });
+    }
+
+    function sendMessage() {
+        var from = document.getElementById('from').value;
+        var text = document.getElementById('text').value;
+        stompClient.send("/app/send", {}, JSON.stringify({'from': from, 'text': text}));
+        document.getElementById('text').value = '';
+    }
+
+    function showMessage(message) {
+        var response = document.getElementById('chat');
+        var p = document.createElement('p');
+        p.appendChild(document.createTextNode(message.from + ": " + message.text));
+        response.appendChild(p);
+    }
+
+    connect();
+</script>
+</body>
+</html>
